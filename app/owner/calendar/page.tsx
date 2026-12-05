@@ -16,7 +16,7 @@ const STATES: Record<StockState, { label: string; description: string; className
   free: { label: "Free", description: "Free to book", className: "text-muted-foreground" },
   held: {
     label: "Held",
-    description: "10-minute hold",
+    description: "2-hour web hold",
     className: "border border-dashed border-primary text-primary",
   },
   confirmed: {
@@ -53,7 +53,7 @@ const fullDayFormat = new Intl.DateTimeFormat("en-GB", {
 
 const asDate = (day: string) => new Date(`${day}T12:00:00Z`);
 
-export default async function OwnerCalendarPage({ searchParams }: PageProps<"/owner/calendar">) {
+export default async function StockCalendarPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
   const now = new Date();
   const today = riyadhToday(now);
@@ -149,7 +149,7 @@ export default async function OwnerCalendarPage({ searchParams }: PageProps<"/ow
                     </TableHead>
                     {piece.states.map((state, index) => (
                       <TableCell key={days[index]} className="p-0.5">
-                        <StockCell state={state} piece={piece.name} day={days[index]} />
+                        <StockCell state={state} piece={piece.name} barcode={piece.barcode} day={days[index]} />
                       </TableCell>
                     ))}
                   </TableRow>
@@ -163,9 +163,23 @@ export default async function OwnerCalendarPage({ searchParams }: PageProps<"/ow
   );
 }
 
-function StockCell({ state, piece, day }: { state: StockState; piece: string; day: string }) {
+function StockCell({ state, piece, barcode, day }: { state: StockState; piece: string; barcode: string; day: string }) {
   const { label, description } = STATES[state];
   const className = cn(cellClassName(state), "w-full");
+  const linkClass = "hover:ring-2 hover:ring-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+  if (state === "free") {
+    // Tap a free day to book it by phone or walk-in.
+    return (
+      <Link
+        href={`/manager/bookings/new?barcode=${encodeURIComponent(barcode)}&start=${day}`}
+        title="Free. Add a booking from this day"
+        aria-label={`${piece}, ${fullDayFormat.format(asDate(day))}: free. Add a booking`}
+        className={cn(className, linkClass)}
+      >
+        {label}
+      </Link>
+    );
+  }
   if (state !== "held" && state !== "confirmed") {
     return (
       <span title={description} className={className}>
@@ -175,13 +189,10 @@ function StockCell({ state, piece, day }: { state: StockState; piece: string; da
   }
   return (
     <Link
-      href="/owner/bookings"
+      href="/manager"
       title={`${description}. Open bookings`}
       aria-label={`${piece}, ${fullDayFormat.format(asDate(day))}: ${description}. Open bookings`}
-      className={cn(
-        className,
-        "hover:ring-2 hover:ring-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-      )}
+      className={cn(className, linkClass)}
     >
       {label}
     </Link>
@@ -217,7 +228,7 @@ function WindowLink({ from, direction }: { from: string | null; direction: "prev
     );
   }
   return (
-    <Link href={`/owner/calendar?from=${from}`} className={className}>
+    <Link href={`?from=${from}`} className={className}>
       {content}
     </Link>
   );

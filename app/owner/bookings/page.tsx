@@ -1,4 +1,6 @@
-import BookingRowActions from "@/components/booking-row-actions";
+import Link from "next/link";
+import BookingBoard from "@/components/bookings/booking-board";
+import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -47,7 +49,14 @@ export default async function OwnerBookingsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="font-heading text-lg font-semibold">Bookings ({bookings.length})</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-heading text-lg font-semibold">Bookings</h1>
+        <Link href="/manager/bookings/new" className={buttonVariants()}>
+          Add booking
+        </Link>
+      </div>
+      <BookingBoard />
+      <h2 className="mt-4 font-heading text-base font-semibold">History ({bookings.length})</h2>
       <Card className="overflow-hidden py-0">
         <Table>
           <TableHeader>
@@ -58,7 +67,7 @@ export default async function OwnerBookingsPage() {
               <TableHead>Quote</TableHead>
               <TableHead>Customer</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead className="text-right">Contact</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -76,8 +85,6 @@ export default async function OwnerBookingsPage() {
                 const zone = Array.isArray(booking.delivery_zones)
                   ? booking.delivery_zones[0]
                   : booking.delivery_zones;
-                const liveHold = booking.status === "held" && !booking.expired;
-                const canChange = liveHold || booking.status === "confirmed" || booking.expired;
                 const href = whatsappLink(
                   booking.customer_phone,
                   confirmationText({
@@ -139,9 +146,6 @@ export default async function OwnerBookingsPage() {
                         >
                           WhatsApp
                         </a>
-                        {canChange ? (
-                          <BookingRowActions bookingId={booking.id} canConfirm={liveHold} />
-                        ) : null}
                       </div>
                     </TableCell>
                   </TableRow>

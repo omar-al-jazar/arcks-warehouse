@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { summarizeStatusCounts, type EquipmentStats } from "@/lib/equipment-stats";
 import { addDays } from "@/lib/rent/dates";
+import { groupOrders, type Order } from "@/lib/rent/orders";
 import { stockBlocks, stockStateOn } from "@/lib/rent/stock";
 import type { EquipmentCategory, EquipmentStatus } from "@/lib/supabase/types";
 
@@ -138,6 +139,31 @@ export async function getBookings() {
     expired:
       booking.status === "held" && booking.held_until != null && new Date(booking.held_until).getTime() <= now,
   }));
+}
+
+/** Live bookings (held, confirmed, out) grouped into orders, for the staff board. */
+export async function getOpenOrders(): Promise<Order[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("bookings")
+    .select("*, equipment(name, barcode), delivery_zones(name_en)")
+    .in("status", ["held", "confirmed", "out"])
+    .order("id");
+  if (error) throw error;
+
+  return groupOrders(
+    data.map((booking) => {
+      const gear = Array.isArray(booking.equipment) ? booking.equipment[0] : booking.equipment;
+      const zone = Array.isArray(booking.delivery_zones) ? booking.delivery_zones[0] : booking.delivery_zones;
+      return {
+        ...booking,
+        total_sar: booking.total_sar == null ? null : Number(booking.total_sar),
+        pieceName: gear?.name ?? "Removed piece",
+        barcode: gear?.barcode ?? "—",
+        zoneName: zone?.name_en ?? null,
+      };
+    })
+  );
 }
 
 /**

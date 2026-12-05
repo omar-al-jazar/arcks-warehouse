@@ -8,6 +8,7 @@ export type EquipmentStatus = "available" | "checked_out" | "maintenance";
 export type OrderStatus = "active" | "completed";
 export type BookingStatus = "held" | "confirmed" | "out" | "returned" | "cancelled";
 export type BookingFulfilment = "delivery" | "collect";
+export type BookingSource = "web" | "staff";
 
 /** One line in an equipment kit's "What arrives" list. */
 export type KitContentItem = { label: string; qty: number };
@@ -180,6 +181,10 @@ export type Database = {
           delivery_zone_id: number | null;
           vat_sar: number | null;
           total_sar: number | null;
+          source: BookingSource;
+          order_ref: string;
+          note: string | null;
+          checkout_order_id: number | null;
         };
         Insert: {
           id?: number;
@@ -197,6 +202,10 @@ export type Database = {
           delivery_zone_id?: number | null;
           vat_sar?: number | null;
           total_sar?: number | null;
+          source?: BookingSource;
+          order_ref?: string;
+          note?: string | null;
+          checkout_order_id?: number | null;
         };
         Update: Partial<{
           id: number;
@@ -214,6 +223,10 @@ export type Database = {
           delivery_zone_id: number | null;
           vat_sar: number | null;
           total_sar: number | null;
+          source: BookingSource;
+          order_ref: string;
+          note: string | null;
+          checkout_order_id: number | null;
         }>;
         Relationships: [
           {
@@ -278,6 +291,10 @@ export type Database = {
           p_due_date: string;
           p_equipment_ids: number[];
         };
+        Returns: number;
+      };
+      hand_over_booking: {
+        Args: { p_order_ref: string };
         Returns: number;
       };
       return_by_barcode: {

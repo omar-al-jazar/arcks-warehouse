@@ -1,4 +1,4 @@
-import { quote, type Fulfilment } from "./dates";
+import { quote, VAT_RATE, type Fulfilment } from "./dates";
 
 /**
  * Price a cart: every piece on the same dates, the delivery fee charged once on the first piece.
@@ -8,6 +8,15 @@ export function quoteCart(days: number, dayRates: (number | null)[], fulfilment:
   const rows = dayRates.map((rate, index) => quote(days, rate, fulfilment, index === 0 ? deliveryFee : 0));
   const dayRateSar = dayRates.some((rate) => rate == null) ? null : dayRates.reduce<number>((sum, rate) => sum + (rate ?? 0), 0);
   return { ...quote(days, dayRateSar, fulfilment, deliveryFee), dayRateSar, rows };
+}
+
+/**
+ * A total staff agreed with the customer replaces the stored-rate price.
+ * The whole amount (VAT inside, like every shop price) sits on the first piece; the rest carry 0.
+ */
+export function agreedRows<Row extends { total: number | null; vat: number | null }>(rows: Row[], agreedTotal: number) {
+  const vat = Math.round(((agreedTotal * VAT_RATE) / (1 + VAT_RATE)) * 100) / 100;
+  return rows.map((row, index) => ({ ...row, total: index === 0 ? agreedTotal : 0, vat: index === 0 ? vat : 0 }));
 }
 
 export const CART_MAX = 10;

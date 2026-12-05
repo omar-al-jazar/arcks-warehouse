@@ -4,7 +4,7 @@ import { HIDDEN_PHOTOS, HOSTED_PHOTOS } from "./hosted-photos";
 import { isProductPhoto } from "@/lib/photo-url";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { EquipmentCategory, EquipmentStatus, GearSpec, KitContentItem } from "@/lib/supabase/types";
-import { eachDay, riyadhToday, STRIP_DAYS } from "@/lib/rent/dates";
+import { eachDay, rentalDays, riyadhToday, STRIP_DAYS } from "@/lib/rent/dates";
 import { stockBlocks, stockStateOn, type OpenCheckout, type StockBooking } from "@/lib/rent/stock";
 
 export type PublicGear = {
@@ -123,6 +123,12 @@ export async function availabilityFor(gear: PublicGear, now = new Date()) {
   }));
   const free = days.filter((day) => !day.booked).length;
   return { today, days, free, total: days.length };
+}
+
+/** True when nothing blocks the piece from `start` up to (not including) `end`. Any date range, not just the strip. */
+export async function isFreeBetween(gear: PublicGear, start: string, end: string, now = new Date()) {
+  const blocks = await blocksFor(gear, now);
+  return eachDay(start, rentalDays(start, end)).every((date) => stockStateOn(date, blocks) === "free");
 }
 
 /** Same blocking rule as Owner → Calendar (`stockBlocks`). */

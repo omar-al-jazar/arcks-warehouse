@@ -90,9 +90,9 @@ export async function reserveGear(_prev: ReserveState, formData: FormData): Prom
 
   // One row per piece, one insert: Postgres holds all of them or none (the overlap constraint fails the whole statement).
   // Price from stored day rates and the zone fee only; the delivery fee is charged once, on the first piece.
-  // shortcut: rows of one cart share customer, dates and hold time but no cart id; add one if Owner needs to act on a cart as a unit.
   const heldUntil = new Date(now.getTime() + HOLD_MINUTES * 60 * 1000);
   const { rows } = quoteCart(days, pieces.map((gear) => gear.dayRateSar), parsed.data.fulfilment, delivery.feeSar);
+  const orderRef = crypto.randomUUID();
   const { error } = await admin.from("bookings").insert(
     pieces.map((gear, index) => {
       const priced = rows[index];
@@ -110,6 +110,7 @@ export async function reserveGear(_prev: ReserveState, formData: FormData): Prom
         delivery_zone_id: parsed.data.fulfilment === "delivery" ? delivery.zoneId : null,
         vat_sar: priced.vat,
         total_sar: priced.total,
+        order_ref: orderRef,
       };
     })
   );

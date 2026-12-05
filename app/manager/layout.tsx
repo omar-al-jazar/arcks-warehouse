@@ -15,9 +15,11 @@ export default async function ManagerLayout({ children }: LayoutProps<"/manager"
         title="Warehouse desk"
         name={profile.name}
         links={[
-          { href: "/manager/checkout", label: "Check out" },
+          { href: "/manager", label: "Today" },
+          { href: "/manager/calendar", label: "Calendar" },
+          { href: "/manager/checkout", label: "Desk checkout" },
           { href: "/manager/return", label: "Return" },
-          { href: "/manager/orders", label: "Active orders" },
+          { href: "/manager/orders", label: "Desk orders" },
           { href: "/manager/add-equipment", label: "Add equipment" },
           { href: "/manager/settings", label: "Settings" },
         ]}

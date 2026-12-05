@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseCart, parseLastHold, quoteCart } from "./rent/cart-rules";
+import { agreedRows, parseCart, parseLastHold, quoteCart } from "./rent/cart-rules";
 import { holdRequestText } from "./rent/whatsapp";
 
 test("cart price: day rates add up and the delivery fee is charged once, on the first piece", () => {
@@ -49,4 +49,11 @@ test("last hold: only a wa.me link survives, so a tampered cookie can't send the
   assert.equal(parseLastHold("not json"), null);
   assert.equal(parseLastHold(JSON.stringify({ whatsappUrl: "https://wa.me/1" })), null);
   assert.equal(parseLastHold(undefined), null);
+});
+
+test("agreed total: staff price of 5,000 sits on the first piece with its VAT, the others carry 0", () => {
+  const { rows } = quoteCart(2, [2800, 3850], "collect", null);
+  const agreed = agreedRows(rows, 5000);
+  assert.deepEqual(agreed.map((row) => row.total), [5000, 0]);
+  assert.deepEqual(agreed.map((row) => row.vat), [652.17, 0]);
 });
